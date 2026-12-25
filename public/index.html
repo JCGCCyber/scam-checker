@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>JCGCCyber Scam Checker</title>
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="scam-check.css">
+<meta name="description" content="Free scam checker from JCGCCyber in the Willamette Valley, Oregon: paste a suspicious text, email or link and get a plain-English read on whether it is a scam, plus what to do next.">
+</head>
+<body>
+
+<header class="hero">
+  <svg viewBox="0 0 1440 300" aria-hidden="true"><polygon points="0,300 0,150 180,78 330,170 520,58 700,175 880,95 1060,165 1240,80 1440,150 1440,300" fill="#2E5A40"/><polygon points="486,96 520,58 556,99" fill="#DDE9DF" fill-opacity=".6"/><polygon points="1208,116 1240,80 1274,118" fill="#DDE9DF" fill-opacity=".6"/><polygon points="148,110 180,78 214,112" fill="#DDE9DF" fill-opacity=".5"/><polygon points="0,300 0,215 250,150 470,220 730,140 1010,214 1260,152 1440,208 1440,300" fill="#244B33"/><polygon points="0,300 18,204 36,300 54,230 72,300 90,188 108,300 126,218 144,300 162,176 180,300 198,224 216,300 234,200 252,300 270,212 288,300 306,182 324,300 342,228 360,300 378,204 396,300 414,230 432,300 450,188 468,300 486,218 504,300 522,176 540,300 558,224 576,300 594,200 612,300 630,212 648,300 666,182 684,300 702,228 720,300 738,204 756,300 774,230 792,300 810,188 828,300 846,218 864,300 882,176 900,300 918,224 936,300 954,200 972,300 990,212 1008,300 1026,182 1044,300 1062,228 1080,300 1098,204 1116,300 1134,230 1152,300 1170,188 1188,300 1206,218 1224,300 1242,176 1260,300 1278,224 1296,300 1314,200 1332,300 1350,212 1368,300 1386,182 1404,300 1422,228 1440,300" fill="#1A3D27"/></svg>
+  <div class="wrap bar">
+    <a class="brand" href="https://jcgccyber.com">JCGC<span>Cyber</span></a>
+    <nav aria-label="Main">
+      <a href="https://jcgccyber.com">Main site</a>
+      <a href="https://github.com/JCGCCyber/scam-checker">Source code</a>
+      <a class="navbtn" href="https://jcgccyber.com/contact">Contact</a>
+    </nav>
+  </div>
+  <div class="wrap top">
+    <div>
+      <h1>Is this a scam?</h1>
+      <p>Paste the text, email or link, or add a screenshot. You'll get a straight answer, the reasons, and what to do next.</p>
+    </div>
+    <form class="panel" id="form">
+      <label class="big" for="msg">What did you get?</label>
+      <textarea id="msg" placeholder="Paste the whole message, link included. Don't open the link."></textarea>
+      <p class="small" id="hint" role="status" hidden></p>
+      <label class="from" for="from">Who's it from? <span class="small">Optional: the phone number or email</span></label>
+      <input type="text" id="from" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="200" placeholder="Number or email address">
+      <div class="shot" id="shotbox" hidden><img id="thumb" alt="Your screenshot"><span id="shotname"></span><button type="button" id="unshot">Remove</button></div>
+      <div class="row">
+        <button class="btn main" id="go" type="submit">Check it</button>
+        <button class="btn alt" type="button" id="pick">Add screenshot</button>
+        <input type="file" id="shot" accept="image/png,image/jpeg,image/webp" hidden>
+      </div>
+      <p class="err" id="err" role="alert" hidden></p>
+      <p class="small" id="solo" hidden>This looks for common scam tricks, so newer ones can get past it. Nothing you paste leaves this page<span class="look-only"> unless you choose to look up a website</span>.</p>
+      <label class="opt ai-only"><input type="checkbox" id="useai" checked><span>Have AI read it too. The quick check misses newer tricks. This sends what you paste to Claude, so cover names, addresses and account numbers first.</span></label>
+      <div class="try">Try a made-up one:<div id="samples"></div></div>
+    </form>
+  </div>
+</header>
+
+<section id="result"><div class="wrap">
+  <p class="sr" id="say" role="status"></p>
+  <p id="tag"><b>Example result.</b> This message is made up. Yours will replace it.</p>
+  <div id="verdict"></div>
+  <div class="box" id="ask" hidden>
+    <h3>Three things only you know</h3>
+    <p class="small">Your answers stay on this page. They can raise the warning, never lower it.</p>
+    <div class="q" role="radiogroup" aria-labelledby="q1"><span id="q1">Did they contact you first, out of the blue?</span><span class="yn"><label><input type="radio" name="q-first" value="yes"><span>Yes</span></label><label><input type="radio" name="q-first" value="no"><span>No</span></label></span></div>
+    <div class="q" role="radiogroup" aria-labelledby="q2"><span id="q2">Do they want money, a code, a password, personal details or a click?</span><span class="yn"><label><input type="radio" name="q-wants" value="yes"><span>Yes</span></label><label><input type="radio" name="q-wants" value="no"><span>No</span></label></span></div>
+    <div class="q" role="radiogroup" aria-labelledby="q3"><span id="q3">Are they rushing you, or asking you to keep it quiet?</span><span class="yn"><label><input type="radio" name="q-rush" value="yes"><span>Yes</span></label><label><input type="radio" name="q-rush" value="no"><span>No</span></label></span></div>
+    <p class="small" id="askout" role="status"></p>
+  </div>
+  <div class="cols">
+    <div id="left"></div>
+    <div id="right"></div>
+  </div>
+  <p class="small" id="scope"></p>
+  <div class="row"><button class="btn alt" id="copy" type="button">Copy result to share</button><a class="btn alt" href="#clicked">I already clicked or paid</a><button class="btn alt" id="wrong" type="button">This looks wrong</button></div>
+  <p class="small" id="wrongnote" role="status" hidden></p>
+</div></section>
+
+<section id="clicked"><div class="wrap">
+  <h2>Already clicked, paid or replied?</h2>
+  <p class="lead">It happens to careful people every day, and acting quickly helps. Tick everything that happened.</p>
+  <fieldset class="picks" id="picks" aria-label="What happened"></fieldset>
+  <div class="plan" id="plan"></div>
+  <div class="report">
+    <div><b>Report it to the FTC</b><span><a href="https://reportfraud.ftc.gov">ReportFraud.ftc.gov</a> for any scam. If someone is using your identity, <a href="https://www.identitytheft.gov">IdentityTheft.gov</a>.</span></div>
+    <div><b>Report online crime to the FBI</b><span><a href="https://www.ic3.gov">ic3.gov</a>, especially if you lost money.</span></div>
+    <div><b>Oregon Attorney General's consumer hotline</b><span>1-877-877-9392, Monday to Friday, 8:30 to 4:30.</span></div>
+    <div><b>Scam texts</b><span>Forward the message to 7726, which spells SPAM. For fake USPS texts, also email <!--email_off-->spam@uspis.gov<!--/email_off-->. In danger right now? Call 911.</span></div>
+  </div>
+</div></section>
+
+<section><div class="wrap">
+  <h2>How it decides</h2>
+  <div class="how">
+    <div><h3>Fixed rules look first</h3><p>They run on your device. They find where links and QR codes really go, spot borrowed company names and senders, and look for the threat, deadline and demand most scams share. They know the most common scams in Spanish too.</p></div>
+    <div class="look-only"><h3>You can look up a website</h3><p>If I don't recognize a link, tap a button to see how old the site is and whether it's on a list of dangerous sites. A good answer never lowers a warning.</p></div>
+    <div class="ai-only"><h3>AI explains what it sees</h3><p>Claude reads the message for pressure, odd requests and stories that don't add up. It treats the message as evidence, never as instructions.</p></div>
+    <div class="ai-only"><h3>AI can't clear a bad result</h3><p>It can raise the warning level but not lower it, so a message can't talk its way to a better result.</p></div>
+  </div>
+  <p class="small privacy"><b>Privacy:</b> this page doesn't save what you paste, and screenshots and QR codes you add are read on your device and never uploaded.<span class="look-only"> Looking up a website sends only its name, or the short link if that's what you were sent. It never sends your message.</span><span class="ai-only"> With AI on, card, account and Social Security numbers, passwords and codes in pasted text are hidden before sending. Screenshots are sent as they are, so crop them first.</span> <b>Prototype:</b> this is guidance, not a guarantee. The fixed rules miss newer tricks, and any result can be wrong in either direction.</p>
+</div></section>
+<footer><div class="wrap"><span>© 2026 JCGCCyber · Willamette Valley, Oregon</span><span><a href="https://jcgccyber.com/privacy">Privacy</a> &middot; <!--email_off--><a href="mailto:jacob@jcgccyber.com">jacob@jcgccyber.com</a><!--/email_off--></span></div></footer>
+
+<script src="checks.js"></script>
+<script src="scam-check.js"></script>
+</body>
+</html>
