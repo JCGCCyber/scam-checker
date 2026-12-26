@@ -113,6 +113,8 @@ textarea::placeholder { color: #a9c0b5; }
 #result { background: var(--base); }
 #clicked .plan a, #result .box a { color: var(--mint); }
 #tag { font-size: 1rem; }
+#result.stale .wrap > :not(#tag):not(#say) { display: none; }
+.verdict p.first { margin-top: .7rem; padding-top: .7rem; border-top: 1px solid currentColor; font-size: 1.0625rem; }
 .verdict h2, #clicked > .wrap > h2 { color: inherit; }
 .verdict h2 { font-family: var(--sans); }
 #result h3, #clicked h3 { font-size: 1.265rem; line-height: 1.28; letter-spacing: -.015em; font-family: var(--sans); text-wrap: pretty; }

@@ -119,7 +119,7 @@ p { margin: 0 0 1em; text-wrap: pretty; }
   height: 1.15em;
   background: url("art/mail.svg") center / contain no-repeat;
 }
-.actions .btn:first-child::before { width: 1.3em; height: 1.3em; background-image: url("art/book.svg"); }
+.actions .btn:first-child::before { width: 1.3em; height: 1.3em; background-image: url("art/check.svg"); }
 .btn:focus-visible,.navbtn:focus-visible { clip-path: none; }
 .btn-ghost {
   color: var(--light);

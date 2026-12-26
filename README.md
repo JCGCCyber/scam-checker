@@ -22,8 +22,10 @@ Most scam advice is written for people who already know what a domain name is. T
 ## How it decides
 
 1. `checks.js` is a set of plain rules. Each finding has a weight from 0 (just context) to 5 (decides it alone).
-2. The weights add up to one of three results: *Likely a scam*, *Be careful with this one*, or *The quick check found nothing*. The last one also says, "That isn't a green light."
+2. The weights add up to one of three results: *Likely a scam*, *Be careful with this one*, or *No common scam signs found*. The last one also says, "That doesn't mean it's safe."
 3. Extra evidence can raise a result but never lower it. That covers the three questions, the website lookup, and anything the message says about itself.
+
+4. If it recognizes the story, such as a relative in trouble, a gift card request or a fake check, it puts the best first step at the top. Everything else gets general steps.
 
 ## Privacy and security choices
 
@@ -40,7 +42,7 @@ Honest numbers, because a security tool that oversells itself is a risk of its o
 | Test | Result |
 |---|---|
 | Real reported scam texts it hadn't seen, two samples (version 2.2) | Flagged 66 of 101 and 61 of 92, about two in three |
-| 4,827 ordinary texts from a public collection (version 2.4) | 1 wrongly flagged |
+| 4,827 ordinary texts from a public collection (version 2.5) | 1 wrongly flagged |
 | 255 made-up scams in this repo | 253 flagged |
 | 285 made-up genuine messages in this repo | 284 left alone |
 

@@ -54,6 +54,26 @@ test("a website's age and reputation can only raise a result", () => {
   }
 });
 
+test("gives a first step that fits the story", () => {
+  const id = text => S.analyze(text).advice?.id;
+  assert.equal(id("Grandma it's me, this is my new number. I'm in jail and need $2,000 for bail."), "family");
+  assert.equal(id("Buy 5 gift cards at $100 each, scratch them and send me pictures of the codes."), "gift");
+  assert.equal(id("You're hired! We'll mail you a check. Deposit it and send the rest back by Zelle."), "check");
+  assert.equal(id("This is your bank's fraud department. Move your money to a safe account now."), "bank");
+  assert.equal(id("USPS: your package is held. Pay the fee: https://usps.com-parcelhelp.top/i"), "package");
+  assert.equal(id("Hi Sam, a reminder of your dental appointment on Tuesday at 2:00 PM."), undefined);
+});
+
+test("gift card numbers aren't mistaken for sign-in codes", () => {
+  const titles = S.analyze("Buy 5 gift cards at $100 each, scratch them and send me pictures of the codes.").findings.map(f => f.title);
+  assert.ok(titles.includes("Wants gift cards"));
+  assert.ok(!titles.includes("Asks for a login or security code"));
+});
+
+test("never suggests deleting a message a child or blackmail victim may need to report", () => {
+  for (const text of ["this is our secret ok? don't tell your mom you talk to me", "i have your nudes. send me $200 on cashapp or i send them to everyone"]) assert.equal(S.analyze(text).advice.keep, true);
+});
+
 test("odd input doesn't break it", () => {
   for (const x of ["", " ", "\u0000", "http://", "https://[::1]/", "a".repeat(60000), "🎁".repeat(500)]) assert.ok(S.analyze(x).verdict);
   for (const sites of [null, 5, "x", {}, [null], [{}], [{ host: 5 }], [{ short: "x", to: "javascript:alert(1)" }]]) assert.ok(S.analyze("hi", { sites }).verdict);

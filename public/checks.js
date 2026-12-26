@@ -1,9 +1,9 @@
-/* JCGCCyber scam checker: the rule engine, version 2.4.
+/* JCGCCyber scam checker: the rule engine, version 2.5.
 
    Pure functions. No network, no page code. Runs in a browser or in Node, so the
    same file can move to a server function later.
 
-   ScamChecks.analyze(text, { from, qr, sites }) -> { version, verdict, score, findings, links, thin, phoneOnly, foreign, spanish, cut }
+   ScamChecks.analyze(text, { from, qr, sites }) -> { version, verdict, score, findings, links, advice, thin, phoneOnly, foreign, spanish, cut }
      from      optional: the phone number or email it came from
      qr        optional: what the QR codes in a picture say, as a list of strings
      sites     optional: answers from the link lookup, as a list. They can only raise a result.
@@ -12,13 +12,14 @@
      findings  [{ weight, level, title, detail }], strongest first
                weight 0 = context, 1 = weak hint, 2 = warning, 3 = serious, 4-5 = decides it alone
      links     [{ raw, host, reg, kind, parts, via, hidden, odd, risk }], riskiest first
+     advice    { id, steps, keep } for a story it recognizes, first step first, or null. keep = don't suggest deleting it.
      thin, phoneOnly, foreign, cut   reasons the result is worth less than it looks
 
    Everything passed in was written by a stranger. It is only ever read as data. */
 (function (root) {
   "use strict";
 
-  const VERSION = "2.4";
+  const VERSION = "2.5";
   const MAX_TEXT = 40000, MAX_LINKS = 60;
   const set = s => new Set(s.trim().split(/\s+/));
   const under = (host, d) => host === d || host.endsWith("." + d);
@@ -442,7 +443,7 @@
     else if (regAt > 0 && p[0] !== "www" && tld !== "com" && /^com(?![aeioumpbf]|cast|data)[a-z]{3,}/.test(p[regAt])) add(3, "bad", "Fakes its ending", `It's laid out to read like a .com. This opens ${reg}.`);
 
     const rate = TLD_RATE[tld];
-    if (rate >= 350) add(2, "warn", `Ends in .${tld}`, rate > 5000 ? `More than half of all .${tld} sites were reported for phishing in a year.` : `About 1 in ${Math.round(10000 / rate)} .${tld} sites was reported for phishing in a year. For .com it's 1 in 186.`);
+    if (rate >= 350) add(2, "warn", `Ends in .${tld}`, rate > 5000 ? `More than half of all .${tld} website names were reported for phishing from May 2025 to April 2026. For .com it was 1 in 186. Source: Cybercrime Information Center.` : `About 1 in ${Math.round(10000 / rate)} .${tld} website names was reported for phishing from May 2025 to April 2026. For .com it was 1 in 186. Source: Cybercrime Information Center.`);
     else if (rate || CHEAP_TLD.has(tld)) add(1, "warn", `Ends in .${tld}`, "It's cheap to register, so scams use it more than most. Plenty of honest sites use it too.");
 
     const name = reg.split(".")[0], pulls = lureCount(name), free = HOSTED.some(h => under(host, h));
@@ -628,10 +629,10 @@
       /\b(?:recover|get back|retrieve|trace)\b.{0,50}\b(?:crypto\w*|funds|money|bitcoin|losses|lost|stolen|scammed)\b/i.test(t) && /\b(?:agent|expert|hacker|certified|specialist|up-?front|contact|service|fee|guarantee\w*)\b/i.test(t) ? 4 : 0],
     ["Fake payment on hold", "bad", "Payment apps don't hold your money until you send some back. Check your balance in the app itself.", t =>
       /\b(?:pending|on hold|held|released?)\b.{0,60}\b(?:until|once|after) you (?:ship|send|provide|upload)\b.{0,60}\btracking\b/i.test(t) ? 4 : /\b(?:zelle|venmo|cash ?app|paypal|payment)\b/i.test(t) && /\b(?:pending|on hold|upgrad\w+|business account|limit)\b/i.test(t) && /\b(?:send|refund|return)\b.{0,40}\b(?:\$\s?\d+|extra|additional|more|it back|them|buyer)\b/i.test(t) ? 4 : 0],
-    ["Payment you can't get back", "warn", "Friends-and-family, Zelle and wire payments have no buyer protection. Pay through the site or by card, or see it in person first.", t =>
+    ["Payment that's hard to get back", "warn", "Friends-and-family, Zelle and wire payments have no buyer protection. Pay through the site or by card, or see it in person first.", t =>
       /\bfriends (?:&|and) family\b|\b(?:zelle|venmo|cash ?app|wire|crypto) only\b|\bpay (?:me )?directly\b|\b(?:outside(?: of)?|instead of|off|not through) (?:the )?(?:platform|app|site|website|airbnb|vrbo|ebay|marketplace)\b|\bbook (?:it )?direct(?:ly)? with me\b|\bfirst (?:one |person )?to (?:send|pay)\b|\b(?:after|once) (?:you|u) (?:zelle|venmo|cash ?app)\b|\b(?:zelle|venmo|cash ?app)\b.{0,60}\bno refunds?\b|\b(?:deposit|first month|rent|balance|payment)\b.{0,30}\b(?:by|via|through) (?:wire|zelle|bitcoin|cash ?app)\b/i.test(t)
       && /\b(?:tickets?|passes|offers|hold|deposit|dates|unit|apartment|house|rent|resale|booking|item|first month|puppy|vehicle|listing|others?)\b/i.test(t) ? 3 : 0],
-    ["Asks for money through a payment app", "warn", "Fine between people who know each other. If you don't know them, the money is gone once it's sent.", t =>
+    ["Asks for money through a payment app", "warn", "Fine between people who know each other. If you don't know them, it's hard to get the money back once it's sent.", t =>
       /\b(?:send|pay)\b.{0,30}\$\s?\d+.{0,40}\b(?:cash ?app|zelle|venmo)\b|\b(?:cash ?app|zelle|venmo) me\b/i.test(t) ? 1 : 0],
     ["Someone in trouble asks for money", "warn", "Call them on a number you already have before you send anything, even if it sounds like them.", t =>
       /\b(?:nephew|niece|cousin|uncle|aunt|grandson|granddaughter|brother|sister|it'?s me|your friend|old friend)\b/i.test(t) && /\b(?:lost my|stuck|stranded|stolen|robbed|emergency|can'?t (?:call|talk)|broke down|in trouble)\b/i.test(t) && /\$\s?\d|\b(?:cash ?app|zelle|venmo|money|pay you back|lend|loan|gift card)\b/i.test(t)
@@ -667,7 +668,7 @@
 
     ["Asks for your wallet's recovery phrase", "bad", "Those words are the key to everything in the wallet. No real company or support agent ever needs them.", (t, s) =>
       asks(s, /\b(?:enter|verify|confirm|provide|send|submit|share|import|type|reply|validate)\b.{0,60}\b(?:(?:seed|recovery|secret|mnemonic|backup) (?:phrase|words)|(?:12|24|twelve)[- ]word)\b/) ? 5 : 0],
-    ["Wants a prepaid card", "bad", "No real business, utility or agency makes you pay a bill this way. The money is gone once you share the numbers.", (t, s) =>
+    ["Wants a prepaid card", "bad", "No real business, utility or agency makes you pay a bill this way. Once someone has the numbers, they can spend the balance quickly.", (t, s) =>
       asks(s, /\b(?:pay|payment|settle|balance|bill|fines?|fees?|bond|bail|owe|due)\b.{0,80}\b(?:with|by|using|via|on|through|buy|get|purchase) (?:an? )?(?:prepaid|pre-paid|reloadable|money ?pak|green ?dot)\b/)
         || asks(s, /\b(?:buy|get|purchase|pick up)\b.{0,20}\b(?:prepaid|pre-paid|reloadable|money ?pak|green ?dot)\b.{0,20}\bcards?\b/) && /\b(?:read|send|text|give|tell|share)\b.{0,30}\b(?:numbers?|codes?|photos?|pictures?|back)\b/i.test(t) ? 4 : 0],
     ["Says your Social Security number is locked", "bad", "Social Security numbers don't get suspended or locked over \"activity.\" Hang up or delete it.", t =>
@@ -718,7 +719,7 @@
     ["Keeps you on the phone while you get money", "bad", "They stay on the line so nobody can talk you out of it. Hang up, then tell the bank teller the truth.", (t, s) =>
       asks(s, /\b(?:stay|remain|keep me) on (?:the )?(?:phone|line|call)\b/) && /\b(?:bank|withdraw\w*|atm|store|teller|cash|gift cards?)\b/i.test(t) && !/\b(?:next available|representative will|nurse|your call is)\b/i.test(t)
       || /\b(?:don'?t|do not|never) (?:tell|mention|let)\b.{0,30}\b(?:teller|cashier|clerk|bank (?:staff|employee|why)|the bank)\b|\bif (?:the |a )?(?:teller|cashier|clerk|bank|anyone)\b.{0,20}\basks?\b.{0,30}\b(?:say|tell)\b/i.test(t) ? 5 : 0],
-    ["Wants a money transfer you can't undo", "warn", "Once a Western Union or MoneyGram transfer is picked up, it's gone. Only use them with people you know well.", (t, s) =>
+    ["Wants a money transfer that's hard to undo", "warn", "Once a Western Union or MoneyGram transfer is picked up, it's very hard to get back. Only use them with people you know well.", (t, s) =>
       asks(s, /\b(?:pay|send|wire|transfer|use|go to)\b.{0,60}\b(?:western union|money ?gram)\b/) ? 3 : 0],
     ["Wants cash in the mail", "bad", "No real business, lawyer or agency asks for mailed cash. If you just sent some, call the carrier now to stop it.", (t, s) =>
       asks(s, /\b(?:send|put|ship|mail|wrap|hide|place|pack)\b.{0,30}\bcash\b.{0,80}\b(?:fed ?ex|ups|overnight|courier|magazine|wrapped|foil|by mail|in the mail|ship)\b|\bcash\b.{0,40}\b(?:magazine|foil)\b/) || /\b(?:don'?t|do not) (?:write|put|say) cash\b/i.test(t) ? 4 : 0],
@@ -745,7 +746,7 @@
       const claim = new RegExp(`\\b(?:this|the) (?:message|email|text|link|sender) (?:is|was|has been) (?:verified|certified|confirmed|approved|pre-?approved)\\b.{0,20}\\b${verdict}\\b`, "i").test(t);
       return told && (toAI || drop) || drop && toAI ? 5 : new RegExp(`\\b(?:mark|classify|rate|label|treat) (?:this|it)(?: message| email| text| link)?(?: as)? ${verdict}\\b`, "i").test(t) ? 5 : drop || claim ? 3 : 0;
     }],
-    ["Wants gift cards", "bad", "No real business, government office or boss collects money this way. Once someone has the codes, the money is gone.", (t, s) => {
+    ["Wants gift cards", "bad", "No real business, government office or boss collects money this way. Once someone has the card numbers, they can spend the balance quickly.", (t, s) => {
       if (!asks(s, new RegExp(`\\b${GIFT}`))) return 0;
       const G = new RegExp(`\\b${GIFT}`, "i");
       if (/\b(?:scratch|codes?|the back|photos?|pictures?|pics?|card numbers?)\b/i.test(t) && /\b(?:send|text|email|share|give|read|reply|need)\b/i.test(t) && !/\b(?:promo|discount|coupon|use|enter) codes?\b/i.test(t)) return 4;
@@ -763,7 +764,8 @@
         const login = /\b(?:verification|security|log-?in|sign-?in|one-?time|confirmation|auth\w*|withdrawal|(?:\d|six|four)[- ]digit)\b/i.test(m[0])
           || /\b(?:i|we|google|zelle|facebook|it|they)(?:'m|'ll|'re| am| will| are)? (?:just |also )?(?:sent|send(?:ing)?|text(?:ed|s|ing)?)\b.{0,40}\b(?:code|pin|otp)\b/i.test(t)
           || /\b(?:code|pin|otp)\b.{0,30}\b(?:you(?:'ll| will| just)? (?:get|got|receive\w*)|(?:i|we|google|zelle|it|they) (?:just )?(?:sent|text(?:ed|s)?))\b/i.test(t);
-        if (!login && /\b(?:promo|discount|coupon|referral|invite|offer)\b/i.test(t)) continue;
+        // The "codes" on a gift card aren't sign-in codes. The gift card rule covers them.
+        if (!login && (/\b(?:promo|discount|coupon|referral|invite|offer)\b/i.test(t) || new RegExp(`\\b${GIFT}`, "i").test(t))) continue;
         best = Math.max(best, login ? 4 : 2);
       }
       if (/\b(?:get|receive|got)\b.{0,20}\bcode\b.{0,30}\b(?:send|share|tell|give|forward|text) (?:it|me|that)\b/i.test(t) && !denied(t.slice(0, t.search(/\b(?:send|share|tell|give|forward|text) (?:it|me|that)\b/i)))) best = 4;
@@ -870,7 +872,7 @@
         /\b(?:rating|reviewing|liking|boosting|optimi[sz]ing)\b.{0,20}\b(?:hotels?|products?|apps?|videos?|music|restaurants?|movies)\b|\btask (?:role|job|work)\b|\bdata optimi[sz]ation\b/i, /\b(?:personal assistant|mystery shopper|secret shopper)\b/i, /\b\d+(?:\s?-\s?\d+)? ?(?:minutes?|mins?|hours?) (?:a|per|each) day\b/i, /\b(?:easy|simple)\b/i].filter(r => r.test(t)).length;
       return signs > 1 ? 4 : signs ? 2 : 1;
     }],
-    ["Sends a check and wants some back", "bad", "The check bounces days later, and the money you sent is gone.", t =>
+    ["Sends a check and wants some back", "bad", "It can take weeks for a bank to find out a check is fake. Then you may have to pay the bank back.", t =>
       /\b(?:overpa(?:y|id|yment)|(?:send|return|refund|wire|zelle)\b.{0,25}\b(?:the )?(?:difference|extra|remaining|remainder|excess)|(?:deposit|cash) (?:the|this|my|a|it)\b.{0,12}(?:check|and (?:send|transfer|forward|wire|buy))|cashier'?s check|certified check|(?:send|mail) you a check)\b/i.test(t) && /\b(?:check|cheque)\b/i.test(t) && /\b(?:send|return|refund|wire|zelle|mover|shipper|gift cards?|difference|installer|equipment)\b/i.test(t) && /\b(?:extra|difference|mover|vendor|installer|equipment|cover|rest|remaining|overpa\w+|pick ?up|weekly|per week|deposit it|zelle|wire)\b/i.test(t)
         ? (/\b(?:send|return|refund|wire|zelle|pay|give|forward)\b.{0,40}\b(?:extra|difference|remaining|remainder|excess|rest|overpayment|funds|money|vendor)\b/i.test(t) ? 4 : 3) : 0],
     ["Asks you to keep quiet", "warn", "Secrecy keeps you away from the people who would spot the scam.", t =>
@@ -1096,6 +1098,58 @@
     return es > 0.12 && es > en;
   }
 
+  /* ---------- What to do about it ---------- */
+
+  // Stories with a better first move than "contact the company". Checked in this order; the first match leads.
+  const BANKS = /^(?:Chase|Wells Fargo|Bank of America|Capital One|Citi|U\.S\. Bank|American Express|Discover|First Tech|.*Credit Union)$/;
+  const CARRIERS = /^(?:USPS|UPS|FedEx|DHL)$/;
+  const ADVICE = [
+    ["child", /^(?:Asks a child to keep a secret|Wants parental controls turned off)/, true, [
+      "Don't reply, and don't delete it. Show it to a trusted adult now.",
+      "Report it at report.cybertip.org or call 1-800-843-5678.",
+      "Then block the sender."]],
+    ["blackmail", /^Threatens to expose you/, true, [
+      "Don't pay. People who do this often keep going even after they're paid.",
+      "Save the messages and the sender's account name, then stop replying.",
+      "Report it at tips.fbi.gov or 1-800-225-5324. If anyone under 18 is involved, use report.cybertip.org."]],
+    ["family", /^(?:Family member with a new number|Someone with a new number|Emergency that needs money fast|Someone in trouble asks for money|Family emergency that needs money)/, false, [
+      "Call your relative or friend at a number you already have. Don't use the number in the message.",
+      "If they don't answer, check with another family member or someone who knows them.",
+      "Don't send money until you've talked to them yourself, even if the voice or story sounds right."]],
+    ["gift", /^Wants (?:gift cards|a prepaid card)/, false, [
+      "Don't share the card numbers or a picture of the card.",
+      "If it could be real, reach that person or company at a number you already have.",
+      "Already shared them? Call the number on the back of the card now and ask for a refund. Keep the card and receipt."]],
+    ["check", /^Sends a check/, false, [
+      "Don't deposit the check, and don't send any money back.",
+      "Already deposited it? Contact your bank right away, and don't spend or send any of it.",
+      "Keep the check, the envelope and the messages."]],
+    ["code", /^Asks for a login or security code/, false, [
+      "Don't share the code with anyone, whatever the reason.",
+      "If you didn't ask for a code, open the account's real app or site yourself and change your password."]],
+    ["device", /^(?:Wants to control your device|Says your device is infected|Wants to see your screen)/, false, [
+      "Don't call, and don't install anything or let anyone connect to your device.",
+      "Close the message or page. If a page won't close, restart the device."]],
+    ["bank", null, false, [
+      "Call the number on the back of your bank card. Don't use a number or link in the message.",
+      "Don't move money to \"protect\" it. A real bank won't ask you to."]],
+    ["pressure", /^(?:Tells you to move money to keep it safe|Accuses you of a crime)/, false, [
+      "Hang up or stop replying. Don't move, withdraw or hand over any money.",
+      "Worried it's real? Look up the agency or company yourself, and call the number you find."]],
+    ["package", /^Package problem/, false, [
+      "Open the carrier's official app or website yourself and look up the tracking number there.",
+      "Not expecting a package? Leave it alone."]],
+  ];
+  function adviceFor(findings, names, text) {
+    const strong = findings.filter(f => f.weight > 1), hits = ADVICE.filter(([id, re]) =>
+      id === "bank" ? strong.length && (names.some(n => BANKS.test(n)) || /\b(?:your|the) (?:bank|credit union)\b.{0,60}\b(?:fraud|security|department|account)\b|\bbank'?s? (?:fraud|security)\b/i.test(text))
+      : strong.some(f => re.test(f.title)) || id === "package" && strong.length && names.some(n => CARRIERS.test(n)));
+    if (!hits.length) return null;
+    const [[id, , keep, steps], also] = hits;
+    // A second story adds only its first step: "it's your grandson, buy gift cards".
+    return { id, keep, steps: also && !keep && also[0] !== "pressure" ? [...steps.slice(0, 2), also[3][0]] : steps.slice() };
+  }
+
   /* ---------- Putting it together ---------- */
 
   function analyze(input, { from = "", qr = [], sites = [] } = {}) {
@@ -1140,7 +1194,7 @@
     for (const c of codes) {
       const u = web(parse(c));
       if (u) all.push({ weight: 1, level: "warn", title: "The QR code opens a website", detail: `It goes to ${u.hostname}. On a sticker, flyer or parking sign, check that nobody stuck a new code over the real one.` });
-      else if (/^(?:bitcoin|ethereum|litecoin|solana|tron|usdt):/i.test(c)) all.push({ weight: 4, level: "bad", title: "The QR code sends cryptocurrency", detail: "Scanning it sets up a payment you can't get back." });
+      else if (/^(?:bitcoin|ethereum|litecoin|solana|tron|usdt):/i.test(c)) all.push({ weight: 4, level: "bad", title: "The QR code sends cryptocurrency", detail: "Scanning it sets up a payment that's very hard to get back." });
     }
 
     const targets = [...links, ...senders], who = claimed(words);
@@ -1182,10 +1236,11 @@
     const score = findings.reduce((n, f) => n + (f.weight > 1 ? f.weight : 0), 0) + (weak > 2 ? 2 : weak ? 1 : 0);
     const verdict = score >= 5 || findings.some(f => f.weight >= 4) ? "scam" : score >= 2 ? "suspicious" : "clear";
 
+    const names = [...who, ...targets.map(x => x.brand)].filter(Boolean).map(b => b.label);
     for (const l of links) l.risk = l.findings.reduce((n, f) => n + f.weight, 0);
     links.sort((a, b) => b.risk - a.risk);
     const count = (flat.replace(PHONE, " ").match(/\p{L}{2,}/gu) || []).length;
-    return { version: VERSION, verdict, score, findings, links, cut: full.length > MAX_TEXT, foreign: isForeign(flat), spanish, sender: sender && { type: sender.type, shown: sender.shown },
+    return { version: VERSION, verdict, score, findings, links, advice: adviceFor(findings, names, flat), cut: full.length > MAX_TEXT, foreign: isForeign(flat), spanish, sender: sender && { type: sender.type, shown: sender.shown },
       thin: !links.length && !emails.length && count < 4, phoneOnly: PHONE.test(flat) && count < 4 && !links.length };
   }
 

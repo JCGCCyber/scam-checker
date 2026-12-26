@@ -93,11 +93,11 @@ const SAMPLES = [
 ];
 
 const VERDICTS = {
-  scam: ["Likely a scam", "Don't click, reply, call or pay."],
+  scam: ["Likely a scam", "Don't click, reply or pay, and don't call any number in it."],
   suspicious: ["Be careful with this one", "Something is off. Check it another way before you act."],
   clear: ["No red flags found", "That isn't proof it's safe. Check with the sender another way before you pay or share anything."],
   // The rules alone miss newer stories, so their silence never reads as an all-clear.
-  rules: ["The quick check found nothing", "That isn't a green light. It only knows common tricks, and new ones get past it."],
+  rules: ["No common scam signs found", "That doesn't mean it's safe. Newer scams get past this check."],
   wait: ["Still reading it", "The quick check found nothing obvious. Claude is taking a closer look."],
   thin: ["Not enough to go on", "Paste the whole message, including any link."],
   phone: ["I can't check phone numbers", "Don't call it back. Look up the company's number on its own site, your card or a bill."],
@@ -113,13 +113,22 @@ const ICON = {
   suspicious: '<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M24 5 45 42H3z" fill="#2A2006" stroke="#2A2006" stroke-width="4" stroke-linejoin="round"/><path d="M24 18v11" stroke="#F2C14E" stroke-width="4.5" stroke-linecap="round"/><circle cx="24" cy="36" r="2.8" fill="#F2C14E"/></svg>',
   clear: '<svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="20" cy="20" r="14" fill="#fff" stroke="#16211A" stroke-width="4"/><path d="m31 31 12 12" stroke="#16211A" stroke-width="6" stroke-linecap="round"/></svg>',
 };
+// Evidence first: a deleted message can't help a bank, a report or a refund.
+const CLOSE = "Lost money, or going to report it? Keep the messages and take a screenshot. Then forward a scam text to 7726, or mark the email as phishing, before you delete it.";
 const NEXT = {
-  scam: ["Don't click the link, reply, or call the number in it.", "If it could be real, contact the company through its own app, or a number on your card or a bill.", "Forward a scam text to 7726, or mark the email as phishing. Then delete it."],
+  scam: ["Don't click the link, reply, or call the number in it.", "If it could be real, contact the company through its own app, or a number on your card or a bill.", CLOSE],
   suspicious: ["Leave the link and phone number in the message alone.", "Reach the sender another way: their app, their real site, or a number you already have.", "If it asks for money, a password or a code, stop until you've confirmed it."],
   // Nothing fired, which happens with new stories. So hand over the questions that catch those too.
   rules: ["Ask yourself: did it come out of the blue? Does it want money, a code, a password or a click? Is it rushing you or asking you to keep quiet? If any answer is yes, treat it as a scam until you've checked.", "Check by reaching the person or company yourself, using a number, app or website you already have.", "Never give a password or login code to someone who contacted you first."],
   clear: ["If anything still feels wrong, contact the sender using details you already have.", "Never give a password or login code to someone who contacted you first."],
 };
+
+// The steps for this result. A story the rules recognize gets its own; everything else gets the general ones.
+function steps(r) {
+  const a = (r.view === "scam" || r.view === "suspicious") && r.rules.advice;
+  if (!a) return { first: "", rest: NEXT[r.view] || NEXT[r.verdict] };
+  return { first: a.steps[0], rest: [...a.steps.slice(1), ...(r.view === "scam" && !a.keep ? [CLOSE] : [])] };
+}
 
 let shot = null, last = null, run = 0, ctl = null;
 const samplePromise = hasAI ? window.claude.use("sample").catch(() => null) : Promise.resolve(null);
@@ -170,7 +179,7 @@ function lookBox(r) {
   const b = el("button", "btn", r.lookErr ? "Try again" : ask.length > 1 ? "Look up these websites" : "Look up this website"); b.type = "button";
   b.onclick = () => lookUp(r);
   const what = [...ask.filter(q => q.host).map(q => q.host), ask.some(q => q.short) && "the short link and the name of the site it leads to"].filter(Boolean).join(ask.length > 2 ? ", " : " and ");
-  return el("div", "look", r.lookErr ? el("p", "small", r.lookErr) : null, b, el("p", "small", `See how old it is and whether it's on a list of dangerous sites. This sends JCGCCyber's server only ${what}. It never sends your message.`));
+  return el("div", "look", r.lookErr ? el("p", "small", r.lookErr) : null, b, el("p", "small", `See how old it is and whether it's on a list of dangerous sites. This sends JCGCCyber's server only ${what}. It never sends your message.${ask.some(q => q.short) ? " The short link service may count it as a click." : ""}`));
 }
 
 function linkBox(r) {
@@ -210,29 +219,31 @@ function whyBox(r, v) {
   return box;
 }
 
-function header(view, title, sub) {
+function header(view, title, sub, first) {
   const had = $("verdict").contains(document.activeElement), tone = VERDICTS[view] && ICON[view] ? view : "clear";
   const head = el("div", "verdict " + tone), h = el("h2", "", title);
   h.tabIndex = -1;
   head.innerHTML = ICON[tone];                                            // fixed artwork, never message text
-  head.append(el("div", "", h, el("p", "", sub)));
+  head.append(el("div", "", h, el("p", "", sub), first ? el("p", "first", el("b", "", "Do this first: "), first) : null));
   $("verdict").replaceChildren(head);
   if (had) h.focus({ preventScroll: true });
 }
 
 function show(r) {
   last = r;
-  const before = S.combine(r.rules.verdict, r.ai?.verdict), told = S.context(before, r.answers), v = told.verdict, view = viewOf(r, v), [title, sub] = VERDICTS[view];
+  const before = S.combine(r.rules.verdict, r.ai?.verdict), told = S.context(before, r.answers), v = told.verdict, view = viewOf(r, v), title = VERDICTS[view][0];
   r.verdict = v; r.view = view; r.asked = told.findings;
+  const todo = steps(r), sub = view === "rules" && told.yes ? "But your answer is a warning sign. Reach them another way before you do anything." : VERDICTS[view][1];
+  $("result").classList.remove("stale");
   // Nothing to ask when it's already clearly a scam, or for the example the page opens with.
   $("ask").hidden = !!r.first || before === "scam";
   const answered = Object.values(r.answers || {}).filter(x => x !== undefined).length;
   $("askout").textContent = S.RANK[v] > S.RANK[before] ? "Your answers raised this result."
-    : told.yes ? "That's worth a check. Reach them another way before you do anything."
+    : told.yes ? "That's worth a check before you do anything."
     : answered === 3 ? "Those are good signs. If money or personal details come up later, check again." : "";
   $("tag").replaceChildren(...(r.example ? [el("b", "", "Example result."), " This message is made up. Yours will replace it."] : [el("b", "", "Your result")]));
-  header(view, title, sub);
-  if (!r.first) $("say").textContent = `Result: ${title}. ${sub}`;
+  header(view, title, sub, todo.first);
+  if (!r.first) $("say").textContent = `Result: ${title}. ${sub}${todo.first ? " Do this first: " + todo.first : ""}`;
   $("wrongnote").hidden = true;
 
   const left = [];
@@ -256,7 +267,7 @@ function show(r) {
     left.push(el("div", "box", "Claude can look for tricks the quick check doesn't know.", el("br"), b));
   }
   left.push(linkBox(r));
-  if (view !== "thin" && view !== "phone") left.push(el("div", "box", el("h3", "", "What to do next"), el("ol", "steps", ...(NEXT[view] || NEXT[v]).map(t => el("li", "", t)))));
+  if (view !== "thin" && view !== "phone") left.push(el("div", "box", el("h3", "", todo.first ? "Then" : "What to do next"), el("ol", "steps", ...todo.rest.map(t => el("li", "", t)))));
   const why = whyBox(r, v);
   $("left").replaceChildren(...left.filter(Boolean));
   $("left").parentNode.style.gridTemplateColumns = why ? "" : "minmax(0,1fr)";
@@ -379,10 +390,21 @@ async function check(opts = {}) {
 
 // A picture has nothing for the rules until it's been read, so show no result yet.
 function waiting() {
+  $("result").classList.remove("stale");
   $("ask").hidden = true;
   $("tag").replaceChildren(el("b", "", "Your result"));
   header("wait", "Reading your screenshot", "No result yet.");
   $("left").replaceChildren(statusBox({ status: "busy" })); $("right").replaceChildren(); $("scope").textContent = "";
+}
+
+// Any change to the message, the sender or the picture makes the result on screen the wrong one. Take it down.
+function stale() {
+  run++; ctl?.abort(); $("go").disabled = false;
+  if ($("result").classList.contains("stale")) return;
+  $("result").classList.add("stale"); last = null;
+  $("ask").hidden = true;
+  $("tag").replaceChildren(el("b", "", "No result yet."), " Tap \"Check it\" to see one for what you have now.");
+  $("say").textContent = "Your message changed, so the last result was cleared. Check it again.";
 }
 
 const boot = () => ({ text: SAMPLES[0][1], example: true, first: true, rules: S.analyze(SAMPLES[0][1]), ai: null, status: "" });
@@ -390,6 +412,7 @@ const boot = () => ({ text: SAMPLES[0][1], example: true, first: true, rules: S.
 function setShot(file) {
   if (file && !/^image\/(png|jpeg|webp|gif)$/.test(file.type)) { $("err").textContent = "That file isn't a picture I can read. Use a PNG or JPEG screenshot."; $("err").hidden = false; return; }
   if ($("thumb").src) URL.revokeObjectURL($("thumb").src);
+  if (file || shot) stale();
   shot = file || null;
   $("shotbox").hidden = !shot;
   if (shot) { $("thumb").src = URL.createObjectURL(shot); $("shotname").textContent = shot.name || "Pasted screenshot"; $("err").hidden = true; }
@@ -444,7 +467,8 @@ $("msg").addEventListener("paste", e => {
   if (!document.execCommand("insertText", false, got.text)) { t.setRangeText(got.text, t.selectionStart, t.selectionEnd, "end"); t.dispatchEvent(new Event("input", { bubbles: true })); }
   hint(got.found > 1 ? `Found ${got.found} hidden links in what you pasted, and added where they lead.` : "Found a hidden link in what you pasted, and added where it leads.");
 });
-$("msg").addEventListener("input", () => { if (!$("msg").value) hint(""); });
+$("msg").addEventListener("input", () => { if (!$("msg").value) hint(""); stale(); });
+$("from").addEventListener("input", stale);
 $("form").addEventListener("dragover", e => e.preventDefault());
 $("form").addEventListener("drop", e => { const f = e.dataTransfer?.files?.[0]; if (f) { e.preventDefault(); setShot(f); } });
 
@@ -458,11 +482,11 @@ async function copyTo(button, text) {
 }
 $("copy").onclick = () => {
   if (!last) return;
-  const [title, sub] = VERDICTS[last.view === "wait" ? "rules" : last.view], l = last.rules.links[0];
+  const [title, sub] = VERDICTS[last.view === "wait" ? "rules" : last.view], l = last.rules.links[0], todo = steps(last);
   const why = [...new Set([...(last.asked || []), ...last.rules.findings, ...(last.ai?.reasons || [])].filter(f => f.weight !== 0).map(f => "- " + f.title))].slice(0, 5);
   copyTo($("copy"), ["Scam check: " + title, sub, last.ai?.summary,
     l && "Link: " + (l.host || l.raw).replace(/\./g, "[.]"),              // broken on purpose, so nobody taps it
-    why.length ? "\nWhy:\n" + why.join("\n") : "", "\nWhat to do:\n" + (NEXT[last.view] || NEXT[last.verdict]).map(t => "- " + t).join("\n"),
+    why.length ? "\nWhy:\n" + why.join("\n") : "", "\nWhat to do:\n" + [todo.first, ...todo.rest].filter(Boolean).map(t => "- " + t).join("\n"),
     "\nChecked with JCGCCyber's scam checker. Guidance, not a guarantee."].filter(Boolean).join("\n"));
 };
 $("wrong").onclick = async () => {
@@ -482,10 +506,15 @@ const HAPPENED = [
     "Contact whoever moved the money right now. Say it was a scam and ask them to reverse it.",
     "Card, bank transfer or Zelle: call your bank, using the number on your card.",
     "Venmo, Cash App or PayPal: report the payment inside the app.",
-    "Gift card: call the number on the back. Keep the card and the receipt.",
+    "Gift card: call the number on the back, say it was a scam and ask for a refund. Keep the card and the receipt.",
     "Western Union or MoneyGram: call the company and ask for the transfer to be refunded.",
     "Crypto: contact the exchange or the ATM operator.",
     "Ignore anyone who offers to recover your money for a fee. That is usually a second scam."]],
+  ["check", "I deposited a check", "Warn your bank", [
+    "Contact your bank right away and say the check may be fake.",
+    "Don't spend or send any of it, even if it shows in your balance. It can take weeks for a bank to find a fake.",
+    "Already sent some of it on? Tick \"I sent money\" too.",
+    "Keep the check, the envelope and the messages."]],
   ["remote", "They got into my device", "Take your device back", [
     "Turn off Wi-Fi or unplug the network cable.",
     "Uninstall the app they had you install.",
@@ -521,7 +550,7 @@ const HAPPENED = [
     "Update your phone or computer and run a security scan.",
     "Watch your accounts for a few weeks. If you typed or installed anything, tick that above too."]],
 ];
-let picked = new Set(["click"]), done = new Set();
+let picked = new Set(), done = new Set();                                 // nothing ticked until the person says so
 [...HAPPENED].sort((a, b) => (b[0] === "click") - (a[0] === "click")).forEach(([id, label]) => {
   const i = el("input"); i.type = "checkbox"; i.id = "p-" + id; i.checked = picked.has(id);
   i.onchange = () => { i.checked ? picked.add(id) : picked.delete(id); plan(); };
