@@ -24,8 +24,8 @@ Most scam advice is written for people who already know what a domain name is. T
 1. `checks.js` is a set of plain rules. Each finding has a weight from 0 (just context) to 5 (decides it alone).
 2. The weights add up to one of three results: *Likely a scam*, *Be careful with this one*, or *No common scam signs found*. The last one also says, "That doesn't mean it's safe."
 3. Extra evidence can raise a result but never lower it. That covers the three questions, the website lookup, and anything the message says about itself.
-
-4. If it recognizes the story, such as a relative in trouble, a gift card request or a fake check, it puts the best first step at the top. Everything else gets general steps.
+4. Long emails are read one passage at a time, and the most worrying passage counts. Sentences that describe a scam, like "if someone asks for gift cards, hang up," are skipped. Adding them to a real scam can soften a result to "Be careful," but it doesn't clear it, and the tests check that.
+5. If it recognizes the story, such as a relative in trouble, a gift card request or a fake check, it puts the best first step at the top. Everything else gets general steps.
 
 ## Privacy and security choices
 
@@ -42,15 +42,18 @@ Honest numbers, because a security tool that oversells itself is a risk of its o
 | Test | Result |
 |---|---|
 | Real reported scam texts it hadn't seen, two samples (version 2.2) | Flagged 66 of 101 and 61 of 92, about two in three |
-| 4,827 ordinary texts from a public collection (version 2.5) | 1 wrongly flagged |
+| 4,827 ordinary texts from a public collection (version 2.6) | 1 wrongly flagged |
+| 776 long ordinary emails from a public collection, kept out of the main round of changes (version 2.6) | 8 wrongly called "Likely a scam," down from 61 in version 2.5 |
+| 100,000 popular US websites, judged by address alone (version 2.6) | 38 called "Likely a scam," down from 82 |
 | 255 made-up scams in this repo | 253 flagged |
 | 285 made-up genuine messages in this repo | 284 left alone |
 
-The first row is the one that matters most. Links and phone numbers were hidden in that data, so it measures the wording rules alone, and the samples were labeled by an AI assistant. The made-up messages helped shape the rules, so they show that nothing has broken, not how many real scams it catches.
+The first row is the one that matters most. Links and phone numbers were hidden in that data, so it measures the wording rules alone, and the samples were labeled by an AI assistant. The made-up messages helped shape the rules, so they show that nothing has broken, not how many real scams it catches. The long emails are from the early 2000s, and a few fixes came after the first look at them, so expect different results on today's mail.
 
 **Known limits**
 
 - It misses new stories and scams with no link and ordinary wording.
+- A scam buried in a long email may get "Be careful" instead of "Likely a scam." A Spanish one inside an English email can be missed.
 - A real business with a brand-new website gets a warning.
 - Some website endings, such as .us and .io, don't publish a site's age.
 - The Spanish rules haven't been reviewed by a fluent speaker yet.
@@ -76,7 +79,7 @@ To put your own copy online, change the name, email and links in `public/`, then
 | `public/checks.js` | The rules. No network and no page code, so they're easy to test. |
 | `public/scam-check.js` | The page: results, screenshots, QR codes and recovery steps |
 | `src/index.js` | The website lookup, a small Cloudflare function |
-| `test/` | Tests, and 540 made-up messages |
+| `test/` | Tests, and 568 made-up messages |
 | `public/vendor/` | Tesseract.js and jsQR, stored here so nothing loads from other sites |
 
 ## How it was built
@@ -91,9 +94,11 @@ Built by Jacob Chase with a lot of help from Claude, Anthropic's AI assistant, w
 ## Credits
 
 - [Tesseract.js](https://github.com/naptha/tesseract.js) and [jsQR](https://github.com/cozmo/jsQR), both under the Apache License 2.0
-- Testing used two public collections. Neither is included here.
+- Testing used these public collections. None of them is included here.
   - Agarwal et al., "Fishing for Smishing" (IMC 2025), [CC BY 4.0](https://github.com/reportsmishing/smishing-dataset-imc25)
   - Almeida and Hidalgo, SMS Spam Collection, [CC BY 4.0](https://doi.org/10.24432/C5CC84)
+  - Apache SpamAssassin's public email collection, packaged by [stdlib](https://github.com/stdlib-js/datasets-spam-assassin)
+  - Popular websites from the Chrome UX Report, collected at [zakird/crux-top-lists](https://github.com/zakird/crux-top-lists)
 
 ## License
 

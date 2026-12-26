@@ -1,6 +1,6 @@
 {
   "name": "jcgccyber-scam-checker",
-  "version": "2.5.0",
+  "version": "2.6.0",
   "private": true,
   "description": "Paste a suspicious message and get a plain-English answer about whether it's a scam.",
   "homepage": "https://jcgccyber.com/scam-check",

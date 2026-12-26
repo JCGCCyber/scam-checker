@@ -1,4 +1,4 @@
-/* JCGCCyber scam checker: the rule engine, version 2.5.
+/* JCGCCyber scam checker: the rule engine, version 2.6.
 
    Pure functions. No network, no page code. Runs in a browser or in Node, so the
    same file can move to a server function later.
@@ -19,7 +19,7 @@
 (function (root) {
   "use strict";
 
-  const VERSION = "2.5";
+  const VERSION = "2.6";
   const MAX_TEXT = 40000, MAX_LINKS = 60;
   const set = s => new Set(s.trim().split(/\s+/));
   const under = (host, d) => host === d || host.endsWith("." + d);
@@ -111,7 +111,8 @@
     ["Cash App", "cashapp", "cash.app squareup.com", /\bCash ?App\b/i],
     ["Apple", "apple* icloud* appleid", "apple.com apple.co icloud.com itunes.com me.com", /\b(?:Apple|iCloud)\b/],
     ["Microsoft", "microsoft office365 microsoft365 onedrive* sharepoint* outlook*", `microsoft.com live.com office.com office365.com outlook.com
-      hotmail.com microsoftonline.com microsoft365.com onedrive.com azure.com windows.com xbox.com bing.com msn.com skype.com aka.ms`],
+      hotmail.com microsoftonline.com microsoft365.com onedrive.com azure.com windows.com xbox.com bing.com msn.com skype.com aka.ms
+      microsoft.us microsoftonline.us office365.us powerapps.us`],
     ["Google", "google gmail", "google.com gmail.com googlemail.com youtube.com youtu.be withgoogle.com googleblog.com google.org android.com g.co maps.app.goo.gl", null, "world"],
     ["Facebook", "facebook meta*", "facebook.com fb.com fb.me facebookmail.com messenger.com meta.com", /\b(?:Facebook|FB)\b/i],
     ["Instagram", "instagram", "instagram.com ig.me"],
@@ -128,7 +129,7 @@
     ["Capital One", "capitalone", "capitalone.com capitaloneshopping.com capitalonetravel.com"],
     ["Citi", "citi* citibank", "citi.com citibank.com citicards.com citibankonline.com", /\bCiti(?:bank)?\b/],
     ["U.S. Bank", "usbank*", "usbank.com", /\bU\.?S\.? ?Bank\b/],
-    ["American Express", "americanexpress amex*", "americanexpress.com aexp.com", /\b(?:American Express|Amex)\b/i],
+    ["American Express", "americanexpress amex*", "americanexpress.com aexp.com amexgiftcard.com", /\b(?:American Express|Amex)\b/i],
     ["Discover", "discover* discovercard", "discover.com discovercard.com", /\bDiscover (?:Card|Bank)\b/],
     ["MAPS Credit Union", "mapscu mapscreditunion", "mapscu.com", /\bMaps (?:Credit Union|CU)\b/i],
     ["OnPoint Credit Union", "onpointcu onpointcreditunion", "onpointcu.com", /\bOnPoint\b/],
@@ -155,13 +156,13 @@
     ["the DMV", "dmv* oregondmv", "oregondmv.com", /\b(?:DMV|ODOT|Department of (?:Motor )?Vehicles|Department of Transportation)\b/],
     ["USAA", "usaa", "usaa.com", /\bUSAA\b/i],
     ["Navy Federal", "navyfederal navyfed", "navyfederal.org", /\bNavy ?Fed(?:eral)?\b/i],
-    ["PNC", "pncbank pnc*", "pnc.com", /\bPNC\b/],
+    ["PNC", "pncbank pnc*", "pnc.com pncbank.com", /\bPNC\b/],
     ["TD Bank", "tdbank", "td.com tdbank.com", /\bTD Bank\b/i],
     ["Truist", "truist", "truist.com"],
     ["Regions Bank", "regionsbank regions*", "regions.com", /\bRegions Bank\b|^\W*regions(?=\s*:)/i],
     ["Chime", "chime* chimebank", "chime.com", /\bChime\b(?= ?(?:bank|:|account|card|alert|member))/],
     ["Charles Schwab", "schwab", "schwab.com", /\b(?:Charles )?Schwab\b/],
-    ["Fidelity", "fidelity*", "fidelity.com", /\bFidelity\b(?= ?(?:investments|:|account|alert))/],
+    ["Fidelity", "fidelity*", "fidelity.com fidelityrewards.com", /\bFidelity\b(?= ?(?:investments|:|account|alert))/],
     ["Robinhood", "robinhood", "robinhood.com", /\bRobinhood\b/],
     ["Columbia Bank", "columbiabank umpquabank", "columbiabank.com umpquabank.com", /\b(?:Columbia|Umpqua) Bank\b/i],
     ["Kraken", "kraken*", "kraken.com", /\bKraken\b/],
@@ -174,7 +175,7 @@
     ["Lowe's", "lowes*", "lowes.com low.es", /\bLowe'?s\b/],
     ["Kohl's", "kohls", "kohls.com", /\bKohl'?s\b/i],
     ["Samsung", "samsung", "samsung.com"],
-    ["Disney+", "disneyplus disney*", "disneyplus.com disney.com go.com disneyland.com disneyworld.com shopdisney.com disneystore.com", /\bDisney(?: ?\+| ?Plus)/i],
+    ["Disney+", "disneyplus disney*", "disneyplus.com disney.com go.com disneyland.com disneyworld.com shopdisney.com disneystore.com disneygiftcard.com", /\bDisney(?: ?\+| ?Plus)/i],
     ["Hulu", "hulu*", "hulu.com", /\bHulu\b/],
     ["Spotify", "spotify", "spotify.com spoti.fi spotify.link"],
     ["Uber", "uber* ubereats", "uber.com ubereats.com", /\bUber\b/],
@@ -185,7 +186,7 @@
     ["Snapchat", "snapchat", "snapchat.com"],
     ["Ticketmaster", "ticketmaster", "ticketmaster.com livenation.com"],
     ["Starlink", "starlink", "starlink.com"],
-    ["Zoom", "zoom*", "zoom.us zoom.com", /\bZoom\b(?=:| (?:account|support|security|invite|invitation)\b)/],
+    ["Zoom", "zoom*", "zoom.us zoom.com zoomgov.com", /\bZoom\b(?=:| (?:account|support|security|invite|invitation)\b)/],
     ["Dropbox", "dropbox", "dropbox.com dropboxmail.com"],
     ["GEICO", "geico", "geico.com"],
     ["State Farm", "statefarm", "statefarm.com"],
@@ -233,7 +234,12 @@
   const SHORT_LURE = set("pay toll tolls ticket fine claim reward prize alert auth reset fee fees");
 
   // Real names one letter from a brand.
-  const NOT_TYPOS = set("goggle goggles goole inuit amazing amazons cloud clouds mobile mobiles automobile cosco costo paypay epass express bank");
+  const NOT_TYPOS = set("applied finance klara goggle goggles goole inuit amazing amazons cloud clouds mobile mobiles automobile cosco costo paypay epass express bank");
+
+  // Real organizations whose addresses only look borrowed or faked: ZoomCare clinics, America's Boating Club, Net-Chef and so on.
+  const NAMESAKES = set("zoomcare.com usps.org metadesk.com net-chef.com net-results.com us-joy.com gov-easy.com gov-dooray.com");
+  // Microsoft's sign-in protection for workplaces opens other sites through these: outlook.office.com.mcas.ms
+  const WORK_GATE = ["mcas.ms", "mcas-gov.us", "mcas-gov.ms"];
 
   /* ---------- Spelling tricks ---------- */
 
@@ -320,7 +326,7 @@
     return p.slice(-(suffix + 1)).join(".");
   }
 
-  const isGov = h => /\.(gov|mil|fed\.us)$/.test(h) || /(^|\.)state\.[a-z]{2}\.us$/.test(h);
+  const isGov = h => /\.(gov|mil|fed\.us)$/.test(h) || /(^|\.)state\.[a-z]{2}\.us$/.test(h) || /(^|\.)gov\.(?:ab|bc|mb|nb|nl|ns|nt|nu|on|pe|sk|yk)\.ca$/.test(h);
   const openHost = u => OPEN.find(([h, path]) => under(u.hostname, h) && (!path || path.test(u.pathname)));
   const brandOf = host => BRANDS.find(b => b.domains.some(d => under(host, d)) || b.tokens.some(k => host.split(".").pop() === k.t));
 
@@ -336,6 +342,8 @@
     if (h === "urldefense.proofpoint.com") return { to: web(parse(undo((u.searchParams.get("u") || "").replace(/-/g, "%").replace(/_/g, "/")))), via: "Proofpoint's link scanner", guard: true };
     if (/^urldefense\.(com|us)$/.test(h) && (m = /\/v3\/__(.+?)__;/.exec(u.href))) return { to: web(parse(undo(m[1]).replace(/^(https?:)\/+/, "$1//"))), via: "Proofpoint's link scanner", guard: true };
     if (h === "linkprotect.cudasvc.com") return { to: q("a"), via: "Barracuda's link scanner", guard: true };
+    const gate = WORK_GATE.find(x => h.endsWith("." + x)), inside = gate && h.slice(0, -gate.length - 1);
+    if (inside && inside.includes(".")) return { to: web(parse("https://" + inside + u.pathname + u.search)), via: "Microsoft's workplace protection", guard: true };
     if (h.endsWith(".awstrack.me") && (m = /\/L\d\/([^/]+)/.exec(u.pathname))) return { to: web(parse(undo(m[1]))), via: "an email service", guard: true };
     if (/^(www\.)?google\.[a-z.]+$/.test(h) && u.pathname === "/url") return { to: q("q") || q("url"), via: "Google" };
     if (/^(www\.)?google\.[a-z.]+$/.test(h) && (m = /^\/amp\/s\/(.+)/.exec(u.pathname))) return { to: web(parse("https://" + m[1])), via: "Google" };
@@ -356,6 +364,7 @@
     const cflat = canon(flat), even = cflat.length === flat.length ? flat : cflat;
     const cheap = TLD_RATE[tld] || CHEAP_TLD.has(tld) || LURE.has(tld) && tld !== "com" && tld !== "org" && tld !== "net";
 
+    if (NAMESAKES.has(reg)) return "";
     for (const b of BRANDS) for (const { t, word, c } of b.tokens) {
       const real = `The site is really ${reg}. ${b.label.replace(/^the /, "The ")} uses ${b.domains[0]}.`;
       const uses = `Uses the name ${b.label.replace(/^the /, "")}, but isn't theirs`;
@@ -372,7 +381,7 @@
       }
       // Same look, different characters: paypa1, rnicrosoft, paypaI, a Cyrillic "apple".
       const cat = cflat.indexOf(c);
-      if (cat >= 0 && !flat.includes(t) && t.length > 3 && (!word || lures(even.slice(0, cat)) && lures(even.slice(cat + c.length)) || pieces.some(q => q !== t && canon(q) === c) && pieces.every(q => canon(q) === c || lures(q)))) {
+      if (cat >= 0 && !flat.includes(t) && t.length > 3 && (!word && (c.length > 5 || /\d|[^\x00-\x7f]/.test(flat)) || lures(even.slice(0, cat)) && lures(even.slice(cat + c.length)) || pieces.some(q => q !== t && canon(q) === c) && pieces.every(q => canon(q) === c || lures(q)))) {
         add(5, "bad", `Look-alike spelling of ${b.label}`, `Characters were swapped so the address reads like ${b.domains[0]}. That is done on purpose.`);
         return "brand";
       }
@@ -398,7 +407,9 @@
       }
       // One letter off, in the registered name only. "cloud" and "mobile" are words, not typos.
       if (!word && t.length > 5 || word && /^(amazon|intuit|usbank|outlook)$/.test(t)) {
-        const near = s => !NOT_TYPOS.has(s) && Math.abs(s.length - t.length) <= 1 && s !== t && distance(s, t) === 1;
+        // "nsbank" and "jdbank" are other banks. A typo of "usbank" keeps the letters in front.
+        const bank = /^(..)bank$/.exec(t), same = s => !bank || s.startsWith(bank[1]) || s.startsWith(bank[1][1] + bank[1][0]);
+        const near = s => !NOT_TYPOS.has(s) && same(s) && Math.abs(s.length - t.length) <= 1 && s !== t && distance(s, t) === 1;
         if ([flat, ...pieces].some(near)) { add(4, "bad", `One letter off from ${b.label}`, `${reg} is a near-miss of ${b.domains[0]}.`); return "brand"; }
       } else if (word && t.length > 4) {
         const swapped = x => x !== t && x.length === t.length && distance(x, t) === 1 && [...x].sort().join("") === [...t].sort().join("");
@@ -438,8 +449,11 @@
 
     // Made to look like it ends sooner than it does.
     const p = host.split("."), regAt = p.length - reg.split(".").length;
-    if (regAt > 0 && /^(com|net|org|gov|us)-/.test(p[regAt])) add(4, "bad", "Fakes its ending", `The dash gives it away. This opens ${reg}, not the address in front of it.`);
-    else if (p.slice(0, regAt).some((l, i) => i > 0 && /^(com|net|org|gov)$/.test(l))) add(4, "bad", "The real address is at the end", `Everything before ${reg} is decoration.`);
+    const front = p.slice(0, Math.max(0, regAt)).filter(l => l !== "www"), dash = /^(com|net|org|gov|us)-(.*)/.exec(p[regAt] || "");
+    // "usps.com-track.top" is a trick. "www.net-a-porter.com" is just a name with a dash.
+    const trick = dash && !NAMESAKES.has(reg) && (front.length || dash[1] === "gov");
+    if (trick) add(4, "bad", "Fakes its ending", `The dash gives it away. This opens ${reg}, not the address in front of it.`);
+    else if (tld !== "edu" && p.slice(0, regAt).some((l, i) => i > 0 && /^(com|net|org|gov)$/.test(l))) add(4, "bad", "The real address is at the end", `Everything before ${reg} is decoration.`);
     else if (regAt > 0 && p[0] !== "www" && tld !== "com" && /^com(?![aeioumpbf]|cast|data)[a-z]{3,}/.test(p[regAt])) add(3, "bad", "Fakes its ending", `It's laid out to read like a .com. This opens ${reg}.`);
 
     const rate = TLD_RATE[tld];
@@ -589,6 +603,34 @@
   const PARENT = /\b(?:mom|mum|mommy|dad|daddy|grandma|grandpa|nana|papa|mama)\b/i;
   const GIFT = "(?:gift ?cards?|(?:google play|steam|apple|itunes|amazon|target|walmart|visa|razer|sephora|ebay|nike) (?:gift )?cards?|vanilla (?:visa|cards?))";
 
+  /* A long email gives every rule thousands of words to trip over: "transfer" at the top and "million" at the bottom.
+     So anything past LONG is read in overlapping passages, and the most worrying one counts. A real scam makes its
+     pitch in one place, however much is written around it. */
+  const LONG = 1200, PASSAGE = 800, LETTER = 2500;
+  // "If someone asks for gift cards, it's a scam. Hang up." is advice about scams, the kind credit unions and schools send.
+  const WARNS = [/\b(?:scam(?:s|mers?|ming)?|fraudsters?|phish\w+|impost[eo]rs?|impersonat\w+|con artists?|fake (?:texts?|calls?|e-?mails?|messages?|delivery|toll|invoices?|checks?))\b/i,
+    /\b(?:if (?:someone|somebody|anyone|a (?:caller|stranger|buyer))|(?:a|an|the) (?:caller|stranger|buyer|seller|man|woman|person|criminal|thief) (?:says?|said|claims?|claimed|sends?|sent|asks?|asked|wants?|wanted|offers?|offered|calls?|called|texts?|texted|tells?|told|poses?|posing)|(?:someone|somebody) (?:says|calls|called|texting|claiming|pretending)|pretend(?:s|ing)? to be|callers who|(?:do|did|are|were) they|(?:he|she|they) (?:wanted|asked|told|claimed|said|tried)|reported losing)\b/i,
+    /\b(?:hang up|hung up|delete (?:it|them|the (?:text|message|e-?mail))|report (?:it|them|these|suspicious)|ignore (?:it|them)|(?:is|was)(?:n'?t| not) (?:us|from (?:us|him|her|me))|that'?s not us|look (?:it|them) up yourself|tell a grown-?up|talk to someone you trust|check any contractor'?s)\b/i];
+  const teaches = t => WARNS.filter(re => re.test(t)).length > 1;
+  // Only the sentences that describe a scam are skipped. Adding "beware of scammers" to a real one changes nothing.
+  const unwarned = raw => raw.replace(/([.!?])\s+/g, "$1\n").split(/\n+/).filter(x => !WARNS.some(re => re.test(x))).join("\n");
+  const sentences = t => t.replace(/([.!?])\s+/g, "$1\n").split(/\n+/).map(x => x.replace(/\s+/g, " ").trim()).filter(Boolean);
+  const wording = raw => plainText(refang(raw).replace(/\bhttps?:\/\/[^\s<>"]+/gi, " "));
+  function passages(raw) {
+    const bits = raw.replace(/([.!?])\s+/g, "$1\n").split(/\n+/).filter(x => x.trim()), size = bits.map(x => x.replace(/https?:\/\/\S+/gi, "").length + 1), out = [];
+    for (let from = 0; from < bits.length;) {
+      let to = from, n = 0;
+      while (to < bits.length && (n < PASSAGE || to === from)) n += size[to++];
+      out.push(bits.slice(from, to).join("\n"));
+      if (to >= bits.length) break;
+      let half = n / 2;
+      const start = from;
+      while (from < to - 1 && half > 0) half -= size[from++];
+      if (from === start) from++;
+    }
+    return out;
+  }
+
   /* Each rule: [title, level, detail, test]. test(t, s, raw) returns the weight, or 0 for no match.
      t = the whole message on one line, s = its sentences, raw = as pasted.
      SOFT rules are hooks that only matter if the link is fake, so a genuine link turns them down. */
@@ -604,6 +646,17 @@
   ].join("|"), "i");
   const CLOCK = /\b(?:now|today|tonight|immediately|soon|asap|within (?:the next )?\d+|in \d+ ?(?:h|hrs?|hours?|minutes?|mins?|days?)\b|\d+ ?h(?:rs?|ours?)?\b|before (?:\d|mon|tues?|wed\w*|thu\w*|fri\w*|sat\w*|sun\w*|midnight|noon|it closes)|by (?:end of|tomorrow|midnight|noon|\d)|final (?:warning|notice|reminder)|last chance|on receipt|overdue)\b/i;
   const DEMAND = /\b(?:pay|verify|confirm|validate|scan|order now|update your|submit|redeem|secure it|secure your|unlock|appeal|press 1|send (?:the|your|a|us|\$)|click|renew now|act now|contact (?:this|the|our|an) (?:admin|agent|officer|manager|support))\b/i;
+
+  // Signs of the "help me move millions" letter. Any three together settle it, however long the letter is.
+  const FORTUNE = [/\b(?:business proposal|foreign partner|mutual(?:ly)? benefi\w+)\b/i, /\bnext of kin\b|\bbeneficiary\b|\binherit\w*/i, /\b(?:deceased|(?:the|my|our|his) late \w+|late (?:husband|father|wife|brother|uncle|client|president|general|chief|dr|mr|engr?)|(?:died|killed|assassinat\w+|murder\w+))\b/i,
+    /\bbarrister\b|\b(?:attorney|solicitor|prince|princess|chairman|director|widow|son|daughter|manager) (?:of|to|at)\b|\bmy name is\b|\bi am (?:mr|mrs|dr|miss|barrister|the|a|an)\b/i, /\b(?:confiden\w+|secre(?:t|cy)|discre\w+|utmost|strictly)\b/i,
+    /\b\d{1,2} ?(?:%|percent)|\bpercentage\b/i, /\b(?:foreign(?:er)?|overseas|abroad|out of (?:the|this|my) country)\b/i, /\b(?:security company|trunk|consignment|diplomat\w*|vault|deposit(?:ed)? (?:the|this|a|with|in))\b/i,
+    /\b(?:solicit\w* (?:for )?your|your (?:honest |kind |urgent |full |maximum )*(?:assistance|cooperation|co-operation|partnership|consent)|assist (?:me|us)|help (?:me|us) (?:to )?(?:claim|move|transfer|invest))\b/i, /\b(?:(?:your|an?|foreign|private|personal) (?:bank )?account|telephone and fax|phone and fax)\b/i];
+
+  // The same idea for webcam blackmail, which usually runs to a page or more.
+  const BLACKMAIL = [/\b(?:webcam|your camera|recorded (?:you|a|several|the)|footage|split.?screen)\b/i, /\b(?:adult|porn\w*|explicit|intimate|masturbat\w*|nudes?) ?(?:web ?sites?|sites?|videos?|content|photos?|pages?)?\b/i, /\b(?:bitcoins?|btc|crypto\w*|litecoin|wallet)\b/i,
+    /\b(?:malware|trojan|spyware|my software|gained access|full access|hacked|infected|keylogger|keyboard)\b/i, /\b(?:all (?:of )?your|your) (?:\w+ )?(?:contacts|friends|relatives|family|co-?workers|colleagues)\b/i, /\b(?:\d+ (?:hours|days)|i (?:will )?(?:get|have|receive) a (?:notice|notification|pixel))\b/i,
+    /\b(?:go to|contact|tell|call) the police\b|\bdelete (?:everything|the (?:video|files|recording)|all)\b/i];
 
   const RULES = [
     /* What it asks for, whatever the story around it. */
@@ -624,7 +677,8 @@
     ["Can't meet you, but needs money", "bad", "Being far away explains why you can't check. Don't send money to someone you haven't met.", t =>
       /\b(?:out of the country|overseas|abroad|(?:i'?m|am|currently|been) deployed|offshore|oil rig|on a ship|mission(?:ary)? (?:work|trip)|peacekeeping|mail (?:you )?the keys)\b/i.test(t) && /\b(?:send|need|wire|transfer|pay|mail)\b/i.test(t) && /\$\s?\d|\b(?:money|deposit|rent|fee|wire|zelle|venmo|gift card|steam card|bitcoin|bank card)\b/i.test(t) ? 4 : 0],
     ["A fortune from a stranger", "bad", "There is no money. The next message asks for a fee or your bank details.", t =>
-      /\b(?:consignment|next of kin|trunk box|beneficiary|unclaimed estate|inheritance|\d+(?:\.\d+)? ?(?:million|billion)|\d{1,3}(?:,\d{3}){2,})\b/i.test(t) && /\b(?:reply|contact|full name|your country|assist\w*|transfer|confidential|percent|share|released?|payment|fund)\b/i.test(t) && /\b(?:dear|you|your)\b/i.test(t) && /\b(?:move|transfer|released?|claim|reply with|your (?:full )?name|bank|share)\b/i.test(t) ? 4 : 0],
+      /\b(?:consignment|next of kin|trunk box|beneficiary|unclaimed estate|inheritance|\d+(?:\.\d+)? ?(?:million|billion)|\d{1,3}(?:,\d{3}){2,})\b/i.test(t) && /\b(?:reply|contact|full name|your country|assist\w*|transfer|confidential|percent|share|released?|payment|fund)\b/i.test(t) && /\b(?:dear|you|your)\b/i.test(t) && /\b(?:move|transfer|released?|claim|reply with|your (?:full )?name|bank|share)\b/i.test(t)
+        ? (FORTUNE.filter(re => re.test(t)).length > 2 ? 5 : 4) : /\b(?:funds?|money|us ?\$|dollars|gold|sum of)\b/i.test(t) && FORTUNE.filter(re => re.test(t)).length > 3 ? 5 : 0],
     ["Offers to recover lost money", "bad", "People who lost money get targeted twice. Nobody can reverse a crypto or wire transfer for a fee.", t =>
       /\b(?:recover|get back|retrieve|trace)\b.{0,50}\b(?:crypto\w*|funds|money|bitcoin|losses|lost|stolen|scammed)\b/i.test(t) && /\b(?:agent|expert|hacker|certified|specialist|up-?front|contact|service|fee|guarantee\w*)\b/i.test(t) ? 4 : 0],
     ["Fake payment on hold", "bad", "Payment apps don't hold your money until you send some back. Check your balance in the app itself.", t =>
@@ -690,7 +744,7 @@
     ["Tells you to approve a sign-in", "bad", "If you didn't just sign in, tapping Yes lets the thief in. Tap No, then change your password.", t =>
       /\b(?:tap|press|click|hit|select|choose|approve|accept|confirm)\b.{0,25}\b(?:yes|allow|approve|accept|the (?:prompt|notification|request|number))\b/i.test(t) && /\b(?:prompt|notification|pop-?up|sign-?in request|login request|authenticator)\b/i.test(t) && /\b(?:someone|specialist|agent|support|security|block|hack\w*|stop)\b/i.test(t) ? 4 : 0],
     ["Wants to collect your card, cash or PIN", "bad", "No bank, police officer or agency sends someone to pick these up. Call your bank on the number on your card.", t =>
-      /\b(?:driver|courier|agent|officer|messenger|someone|representative)\b/i.test(t) && /\b(?:collect|pick(?:ing|ed)? (?:it|them|this) up|pick(?:ing|ed)? up)\b/i.test(t) && /\b(?:(?:debit|credit|bank) cards?|your (?:card|pin|savings)|cash|gold)\b/i.test(t) && /\b(?:pin|bank'?s?|fraud|cloned|envelope|bail|lawyer|federal|safe\w*|investigat\w+)\b/i.test(t) ? 5 : 0],
+      /\b(?:driver|courier|agent|officer|messenger|someone|representative)\b.{0,120}\b(?:collect|pick(?:ing|ed)? (?:it|them|this) up|pick(?:ing|ed)? up)\b/i.test(t) && /\b(?:(?:debit|credit|bank) cards?|your (?:card|pin|savings)|cash|gold)\b/i.test(t) && /\b(?:pin|bank'?s?|fraud|cloned|envelope|bail|lawyer|federal|safe\w*|investigat\w+)\b/i.test(t) ? 5 : 0],
     ["Wants to connect to your crypto wallet", "bad", "Connecting to an unknown site can let it empty the wallet. Free tokens are the bait.", t =>
       /\bconnect (?:your|ur|a) (?:\w+ )?wallet\b/i.test(t) || /\bair ?drop\b/i.test(t) && /\b(?:claim|free|tokens?|eligible)\b/i.test(t) ? 4 : 0],
     ["Offers you an allowance", "bad", "They send a fake payment, then ask for part of it back or for your bank login.", t =>
@@ -749,7 +803,7 @@
     ["Wants gift cards", "bad", "No real business, government office or boss collects money this way. Once someone has the card numbers, they can spend the balance quickly.", (t, s) => {
       if (!asks(s, new RegExp(`\\b${GIFT}`))) return 0;
       const G = new RegExp(`\\b${GIFT}`, "i");
-      if (/\b(?:scratch|codes?|the back|photos?|pictures?|pics?|card numbers?)\b/i.test(t) && /\b(?:send|text|email|share|give|read|reply|need)\b/i.test(t) && !/\b(?:promo|discount|coupon|use|enter) codes?\b/i.test(t)) return 4;
+      if (/\b(?:scratch|codes?|the back|photos?|pictures?|pics?|card numbers?)\b/i.test(t) && /\b(?:send|text|email|share|give|read|reply|need)\b/i.test(t) && !/\b(?:promo|discount|coupon|use|enter|with|apply) codes?\b/i.test(t) && !/\bcode:? [A-Z]{3,}\d+\b/.test(t)) return 4;
       if (new RegExp(`\\b(?:pay|payment|settle|fees?|fines?|bail|owe|debt|taxes)\\b.{0,50}\\b(?:in|with|using|by|via)\\b.{0,20}\\b${GIFT}`, "i").test(t)) return 4;
       if (new RegExp(`\\b(?:donat\\w+|contribut\\w+|support|fund|count on you)\\b.{0,80}\\b(?:in|with|using|by|via)\\b.{0,20}\\b${GIFT}`, "i").test(t)) return 4;
       if (new RegExp(`\\b(?:need|want|like|have) you to\\b.{0,40}\\b(?:buy|purchase|get|pick up|grab)\\b.{0,50}\\b${GIFT}`, "i").test(t)) return 4;
@@ -864,7 +918,7 @@
     ["Emergency that needs money fast", "bad", "Hang up or stop replying, then call your family member on the number you already have.", t =>
       has(t, /\b(?:accident|jail|bail|arrested|hospital|stranded|kidnap\w*|public defender|bond)\b/i, /\b(?:money|cash|zelle|venmo|cash ?app|gift cards?|wire|bail|bitcoin)\b|\$\s?\d/i, /\b(?:grand(?:ma|pa|son|daughter|child)|mom|dad|son|daughter|nephew|niece|family|don'?t tell|please help)\b/i) ? 3 : 0],
     ["Threatens to expose you", "bad", "Don't pay, and don't reply. Save the messages and report it at ic3.gov. You aren't the one who did something wrong.", t =>
-      has(t, /\b(?:recorded|footage|webcam|your camera|your contacts|browsing history|intimate|nudes?|explicit|private (?:photos?|videos?|pictures?))\b/i, /\b(?:pay|bitcoin|btc|send|\$\s?\d|money)\b/i, /\b(?:share|send|leak|post|expose|publish|release|everyone|friends|family)\b/i) && /\b(?:i|we) (?:have|will|recorded|hacked|got|gained|know)\b/i.test(t) ? 4 : 0],
+      has(t, /\b(?:recorded|footage|webcam|your camera|your contacts|browsing history|intimate|nudes?|explicit|private (?:photos?|videos?|pictures?))\b/i, /\b(?:pay|bitcoin|btc|send|\$\s?\d|money)\b/i, /\b(?:share|send|leak|post|expose|publish|release|everyone|friends|family)\b/i) && /\b(?:i|we) (?:have|will|recorded|hacked|got|gained|know)\b/i.test(t) ? (BLACKMAIL.filter(re => re.test(t)).length > 3 ? 5 : 4) : 0],
     ["Job offer out of nowhere", "warn", "Look the company up yourself and apply on its own site. Real employers don't hire by text.", t => {
       const job = /\b(?:part[- ]time|remote|work(?:ing)? from home|online|flexible|side)\b.{0,30}\b(?:jobs?|positions?|work|data entry|opportunit\w+|roles?|gig|income|tasks?|assistants?|reviewers?|evaluators?|workers?)\b|\bwork part[- ]time\b|\bdata entry\b.{0,20}\bhome\b|\b(?:hiring|hire|vacanc\w+)\b.{0,60}\b(?:work from home|part[- ]time|freelance)\b|\b(?:personal|virtual) assistant\b|\b(?:mystery|secret) shopper\b|\b(?:earn|paid|pays?|make)\b.{0,60}\b(?:reviewing|rating|liking|boosting|subscribing|watching videos)\b|\$\s?\d+ (?:per|a|for each|each) (?:review|like|task|rating|video|click|follow)\b/i.test(t);
       if (!job || !/(?:\$\s?\d|\bno experience\b|\brecruit\w+\b|\bhiring\b|\bwhatsapp\b|\btelegram\b|\bearn\b|\bselected\b|\bbusy\b)/i.test(t)) return 0;
@@ -883,7 +937,7 @@
     ["Payment details have changed", "bad", "Switching bank details by message is how invoice and payroll fraud works. Confirm by calling a number you already have.", t =>
       (/\b(?:urgent\w*|asap|immediately|today|right away|(?:can'?t|cannot|unable to|don'?t|do not) (?:talk|call|take (?:any )?calls?)|confidential)\b/i.test(t) ? 4 : 3) * +(
       /\b(?:our|the|my|this|these|note)(?: \w+)? (?:new|updated|revised|changed) (?:bank(?:ing)?|account|payment|wire|ach|remittance|routing) (?:details|info\w*|instructions|number|account)\b/i.test(t)
-      || /\b(?:bank(?:ing)?|payment|account|remittance|wire|ach|routing) (?:\w+ )?(?:details|info\w*|instructions|number)\b.{0,20}\b(?:ha(?:s|ve) (?:been )?(?:changed|updated)|changed|are new|is new)\b/i.test(t)
+      || /\b(?:bank(?:ing)?|payment|account|remittance|wire|ach|routing) (?:\w+ )?(?:details|info\w*|instructions|number)\b(?!.{0,12}\b(?:not|never|haven'?t|hasn'?t)\b).{0,20}\b(?:ha(?:s|ve) (?:been )?(?:changed|updated)|changed|are new|is new)\b/i.test(t)
       || /\b(?:pay\w*|remit|transfer|wire|deposit|funds)\b.{0,40}\b(?:to|into) (?:the|this|our|my|a) new (?:bank |checking |business )?(?:account|bank)\b/i.test(t)
       || /\bnew (?:zelle|venmo|cash ?app|paypal|bank|payment) (?:account|number|handle|info\w*|details)\b/i.test(t) && /\b(?:send|pay\w*|rent|invoice|deposit)\b/i.test(t)
       || /\b(?:use|pay to|send (?:it |them )?to) (?:this|the|our) new (?:one|account)\b/i.test(t) && /\b(?:routing|account|bank|payment)\b/i.test(t)
@@ -1101,7 +1155,7 @@
   /* ---------- What to do about it ---------- */
 
   // Stories with a better first move than "contact the company". Checked in this order; the first match leads.
-  const BANKS = /^(?:Chase|Wells Fargo|Bank of America|Capital One|Citi|U\.S\. Bank|American Express|Discover|First Tech|.*Credit Union)$/;
+  const BANKS = /^(?:Chase|Wells Fargo|Bank of America|Capital One|Citi|U\.S\. Bank|American Express|Discover|First Tech|USAA|Navy Federal|PNC|TD Bank|Truist|Regions Bank|Chime|Columbia Bank|.*Credit Union)$/;
   const CARRIERS = /^(?:USPS|UPS|FedEx|DHL)$/;
   const ADVICE = [
     ["child", /^(?:Asks a child to keep a secret|Wants parental controls turned off)/, true, [
@@ -1152,6 +1206,9 @@
 
   /* ---------- Putting it together ---------- */
 
+  // Weak hints together never count for more than one warning.
+  const total = list => { const weak = list.filter(f => f.weight === 1).length; return list.reduce((n, f) => n + (f.weight > 1 ? f.weight : 0), 0) + (weak > 2 ? 2 : weak ? 1 : 0); };
+
   function analyze(input, { from = "", qr = [], sites = [] } = {}) {
     const full = String(input || ""), sender = readSender(full.slice(0, MAX_TEXT), from);
     const codes = (Array.isArray(qr) ? qr : []).slice(0, 5).map(x => String(x).slice(0, 2000)), body = (sender ? sender.rest : full).slice(0, MAX_TEXT);
@@ -1160,6 +1217,11 @@
     const { links: found, emails } = extract(raw.replace(INVISIBLE, ""));
     if (sender?.type === "email" && !FREE_MAIL.test(sender.host)) emails.push({ raw: sender.shown, host: sender.host });
     const links = found.slice(0, MAX_LINKS).map(l => checkLink(l)).filter(Boolean);
+    // Newsletters send every link through one click counter, so what you see never matches. That's only a trick when a well-known name is shown.
+    const uses = {};
+    for (const l of links) uses[l.reg] = (uses[l.reg] || 0) + 1;
+    for (const l of links) if (l.kind === "unknown" && uses[l.reg] > 4) for (const f of l.findings)
+      if (f.title === "Shows one address and opens another" && !brandOf((/^It displays (\S+) but/.exec(f.detail) || [])[1] || "")) Object.assign(f, { weight: 1, level: "warn" });
     const all = links.flatMap(l => l.findings);
 
     const senders = emails.slice(0, 20).map(e => {
@@ -1170,24 +1232,41 @@
     }).filter(Boolean);
 
     // The wording, with web addresses taken out so they aren't read as words.
-    const words = plainText(refang(raw.replace(INVISIBLE, "")).replace(/\bhttps?:\/\/[^\s<>"]+/gi, " "));
-    const flat = words.replace(/\s+/g, " ").trim(), sents = words.replace(/([.!?])\s+/g, "$1\n").split(/\n+/).map(x => x.replace(/\s+/g, " ").trim()).filter(Boolean);
+    const words = wording(raw.replace(INVISIBLE, "")), flat = words.replace(/\s+/g, " ").trim(), long = flat.length > LONG;
 
     // When every link is genuine, a scary story around it costs you nothing: the click lands on the real site.
     const genuine = links.length > 0 && links.every(l => l.kind === "official") && senders.every(x => x.kind === "official") && !PHONE.test(flat);
-    for (const [title, level, detail, test, group] of RULES) {
-      let weight = Number(test(flat, sents, raw)) || 0;
-      if (weight && genuine && SOFT.has(group)) weight = 1;
-      if (weight) all.push({ weight, level: weight < 2 ? "warn" : level, title, detail });
+    const read = part => {
+      const w = long ? wording(part.replace(INVISIBLE, "")) : words, t = long ? w.replace(/\s+/g, " ").trim() : flat, sents = sentences(w), hits = [];
+      for (const [title, level, detail, test, group] of RULES) {
+        let weight = Number(test(t, sents, part)) || 0;
+        if (weight && genuine && SOFT.has(group)) weight = 1;
+        if (weight) hits.push({ weight, level: weight < 2 ? "warn" : level, title, detail });
+      }
+      // Spanish, with the accents taken off.
+      if (looksSpanish(t)) {
+        const es = t.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+        for (const [title, level, detail, test] of RULES_ES) { const weight = Number(test(es)) || 0; if (weight) hits.push({ weight: genuine && weight < 4 ? 1 : weight, level: weight < 2 ? "warn" : level, title, detail }); }
+      }
+      return { hits, words: w, flat: t, raw: part };
+    };
+    const spanish = looksSpanish(flat), sum = x => total(x.hits), address = () => all.some(f => f.weight > 1 && f.title !== "Shortened link");
+    let parts = (long ? passages(raw) : [raw]).map(read), taught = false;
+    if (long && parts.some(x => x.hits.length && teaches(x.flat))) {
+      const before = Math.max(...parts.map(sum));
+      parts = parts.map(x => x.hits.length ? read(unwarned(x.raw)) : x);
+      taught = Math.max(...parts.map(sum)) < before;
+      if (taught) all.push({ weight: 0, level: "info", title: "Part of it describes how scams work", detail: "Banks, schools and cities send warnings like this. Those sentences didn't count toward the result." });
     }
-
-    // Spanish, with the accents taken off.
-    const spanish = looksSpanish(flat);
-    if (spanish) {
-      const es = flat.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
-      for (const [title, level, detail, test] of RULES_ES) { const weight = Number(test(es)) || 0; if (weight) all.push({ weight: genuine && weight < 4 ? 1 : weight, level: weight < 2 ? "warn" : level, title, detail }); }
-    }
-    if (sender) judgeSender(sender, words, all);
+    const worst = parts.sort((a, b) => sum(b) - sum(a))[0] || { hits: [], words: "", flat: "" };
+    // A letter of a page or so may spread one story from top to bottom. What only shows up in the whole of it counts for less.
+    if (long && flat.length <= LETTER && !taught) for (const f of read(raw).hits)
+      if (f.weight > 2 && !worst.hits.some(x => x.title === f.title && x.weight >= f.weight)) worst.hits = worst.hits.filter(x => x.title !== f.title).concat({ ...f, weight: 2, spread: f.weight > 3 && f.level === "bad" });
+    let solid = !long || address();
+    all.push(...worst.hits);
+    // Company names and links are matched up only where the message introduces itself or makes its pitch.
+    const near = long ? words.slice(0, 400) + "\n" + worst.words : words, nearFlat = near.replace(/\s+/g, " ").trim(), before = all.length;
+    if (sender) judgeSender(sender, near, all);
     // Several new sites in one message still count once: the newest one.
     const looks = looked.flatMap(x => siteFindings(x)), age = f => /^This website (?:is|was) /.test(f.title), ages = looks.filter(age).sort((a, b) => b.weight - a.weight);
     all.push(...looks.filter(f => !age(f)), ...ages.filter((f, i) => !i || !f.weight && !ages[0].weight));
@@ -1197,7 +1276,7 @@
       else if (/^(?:bitcoin|ethereum|litecoin|solana|tron|usdt):/i.test(c)) all.push({ weight: 4, level: "bad", title: "The QR code sends cryptocurrency", detail: "Scanning it sets up a payment that's very hard to get back." });
     }
 
-    const targets = [...links, ...senders], who = claimed(words);
+    const targets = [...links, ...senders], who = claimed(near);
 
     // These companies don't text you a number to call about a charge or a threat.
     const caller = who.find(b => /^(?:Amazon|PayPal|Apple|Microsoft|Google|Best Buy|Norton|McAfee|eBay|Walmart|Netflix|Facebook|Coinbase|the IRS|Social Security|Medicare)$/.test(b.label));
@@ -1217,7 +1296,7 @@
     }
 
     // Works for names that aren't on the list too. Real companies use their plain name, not "spotify-renew".
-    const spoken = new Set((flat.toLowerCase().match(/[a-z]{4,}/g) || []));
+    const spoken = new Set((nearFlat.toLowerCase().match(/[a-z]{4,}/g) || []));
     for (const l of links) if (l.kind === "unknown" && !all.some(f => f.title.startsWith("Uses the name"))) {
       const pieces = l.reg.split(".")[0].split("-"), named = pieces.find(p => spoken.has(p) && !LURE.has(p)), extra = pieces.filter(p => p !== named && lures(p) > 1);
       if (named && extra.length) { all.push({ weight: 3, level: "bad", title: "Adds sales words to a name", detail: `Companies use their plain name as an address. This one is ${l.reg}.` }); break; }
@@ -1225,22 +1304,28 @@
 
     // A company asking you to sign, log in or pay would use its own site, not a free page.
     const freebie = links.find(l => l.kind === "unknown" && HOSTED.some(h => under(l.host, h)) || l.kind === "open" && /googleapis|amazonaws|cloudfront|windows\.net|azurewebsites/.test(l.host));
-    if (freebie && /\b(?:log ?in|sign ?in|sign the|review and sign|password|payroll|w-?[249]|hr|human resources|handbook|invoice|remittance|account|mailbox|bank|verify|benefits|voice ?mail|card)\b/i.test(flat))
+    if (freebie && /\b(?:log ?in|sign ?in|sign the|review and sign|password|payroll|w-?[249]|hr|human resources|handbook|invoice|remittance|account|mailbox|bank|verify|benefits|voice ?mail|card)\b/i.test(nearFlat))
       all.push({ weight: 3, level: "bad", title: "A company would use its own site", detail: `This page sits on ${freebie.host.split(".").slice(-2).join(".")}, where anyone can publish for free.` });
+
+    solid = solid || all.slice(before).some(f => f.weight > 1);
 
     // Count each kind of finding once, so five plain links don't add up to a scam.
     const byTitle = new Map();
     for (const f of all) if (!byTitle.has(f.title) || byTitle.get(f.title).weight < f.weight) byTitle.set(f.title, f);
     const findings = [...byTitle.values()].sort((a, b) => b.weight - a.weight);
-    const weak = findings.filter(f => f.weight === 1).length;
-    const score = findings.reduce((n, f) => n + (f.weight > 1 ? f.weight : 0), 0) + (weak > 2 ? 2 : weak ? 1 : 0);
-    const verdict = score >= 5 || findings.some(f => f.weight >= 4) ? "scam" : score >= 2 ? "suspicious" : "clear";
+    const score = total(findings);
+    // Wording alone has to add up to more in a long email, because there's so much more of it.
+    const top = findings[0]?.weight || 0, spread = findings.some(f => f.spread);
+    const verdict = (solid ? score >= 5 || top > 3 : score >= 8 || score > 6 && top > 3 || top > 4) ? "scam" : (solid ? score > 1 : score >= 5 || top > 3 || spread) ? "suspicious" : "clear";
+
+    // In a long email that comes out clear, what's left are hints and shouldn't read like warnings.
+    if (long && verdict === "clear") for (const f of findings) if (f.weight > 1) Object.assign(f, { weight: 1, level: "warn" });
 
     const names = [...who, ...targets.map(x => x.brand)].filter(Boolean).map(b => b.label);
     for (const l of links) l.risk = l.findings.reduce((n, f) => n + f.weight, 0);
     links.sort((a, b) => b.risk - a.risk);
     const count = (flat.replace(PHONE, " ").match(/\p{L}{2,}/gu) || []).length;
-    return { version: VERSION, verdict, score, findings, links, advice: adviceFor(findings, names, flat), cut: full.length > MAX_TEXT, foreign: isForeign(flat), spanish, sender: sender && { type: sender.type, shown: sender.shown },
+    return { version: VERSION, verdict, score: total(findings), findings, links, advice: adviceFor(findings, names, flat), cut: full.length > MAX_TEXT, foreign: isForeign(flat), spanish, sender: sender && { type: sender.type, shown: sender.shown },
       thin: !links.length && !emails.length && count < 4, phoneOnly: PHONE.test(flat) && count < 4 && !links.length };
   }
 
